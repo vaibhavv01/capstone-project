@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gamified Task Manager</title>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg-primary: #ffffff;
+      --bg-secondary: #f5f4f0;
+      --bg-tertiary: #eceae4;
+      --text-primary: #1a1a18;
+      --text-secondary: #6b6a65;
+      --border: 0.5px solid rgba(0,0,0,0.12);
+      --border-hover: 0.5px solid rgba(0,0,0,0.25);
+      --radius-md: 8px;
+      --radius-lg: 12px;
+      --xp-color: #FAC775;
+      --xp-dark: #BA7517;
+      --lvl-bg: #EEEDFE;
+      --lvl-txt: #3C3489;
+      --badge-bg: #E1F5EE;
+      --badge-txt: #0F6E56;
+      --streak-bg: #FAECE7;
+      --streak-txt: #993C1D;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg-primary: #1e1e1c;
+        --bg-secondary: #2a2a28;
+        --bg-tertiary: #333330;
+        --text-primary: #f0ede6;
+        --text-secondary: #9a9890;
+        --border: 0.5px solid rgba(255,255,255,0.12);
+        --border-hover: 0.5px solid rgba(255,255,255,0.25);
+        --lvl-bg: #26215C;
+        --lvl-txt: #CECBF6;
+        --badge-bg: #04342C;
+        --badge-txt: #9FE1CB;
+        --streak-bg: #4A1B0C;
+        --streak-txt: #F5C4B3;
+      }
+    }
+
+    body {
+      font-family: 'Nunito', sans-serif;
+      background: var(--bg-tertiary);
+      color: var(--text-primary);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 2rem 1rem;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 600px;
+    }
+
+    /* ── Header ── */
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 1.5rem;
+    }
+
+    .player-name {
+      font-size: 26px;
+      font-weight: 800;
+      font-family: 'Space Mono', monospace;
+      color: var(--text-primary);
+      line-height: 1.2;
+    }
+
+    .pills {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-top: 6px;
+    }
+
+    .pill {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-family: 'Space Mono', monospace;
+    }
+
+    .pill-level { background: var(--lvl-bg); color: var(--lvl-txt); }
+    .pill-streak { background: var(--streak-bg); color: var(--streak-txt); }
+
+    .total-xp-box { text-align: right; }
+    .total-xp-label { font-size: 11px; color: var(--text-secondary); margin-bottom: 2px; }
+    .total-xp-num {
+      font-size: 28px;
+      font-weight: 800;
+      font-family: 'Space Mono', monospace;
+      color: var(--xp-dark);
+    }
+
+    /* ── XP Bar ── */
+    .xp-bar-wrap { margin-bottom: 1.5rem; }
+    .xp-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+    .xp-label { font-size: 13px; color: var(--text-secondary); }
+    .xp-val { font-size: 13px; font-weight: 700; font-family: 'Space Mono', monospace; color: var(--xp-dark); }
+    .xp-track {
+      height: 10px;
+      background: var(--bg-secondary);
+      border-radius: 6px;
+      overflow: hidden;
+      border: var(--border);
+    }
+    .xp-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #FAC775, #EF9F27);
+      border-radius: 6px;
+      transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    /* ── Stats ── */
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 1.5rem;
+    }
+    .stat-card {
+      background: var(--bg-secondary);
+      border-radius: var(--radius-md);
+      padding: 0.75rem 1rem;
+      text-align: center;
+    }
+    .stat-num { font-size: 24px; font-weight: 800; font-family: 'Space Mono', monospace; color: var(--text-primary); }
+    .stat-lbl { font-size: 11px; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.06em; margin-top: 2px; }
+
+    /* ── Section titles ── */
+    .section-title {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 10px;
+    }
+
+    /* ── Add Task ── */
+    .add-row { display: flex; gap: 8px; margin-bottom: 1.5rem; }
+    .add-row input, .add-row select {
+      font-family: 'Nunito', sans-serif;
+      font-size: 14px;
+      padding: 8px 12px;
+      border: var(--border);
+      border-radius: var(--radius-md);
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      outline: none;
+      transition: border 0.2s;
+    }
+    .add-row input { flex: 1; }
+    .add-row input:focus, .add-row select:focus { border: var(--border-hover); }
+    .add-row select { min-width: 110px; cursor: pointer; }
+    .add-row button {
+      font-family: 'Nunito', sans-serif;
+      font-weight: 700;
+      font-size: 13px;
+      background: var(--bg-secondary);
+      border: var(--border-hover);
+      border-radius: var(--radius-md);
+      padding: 0 16px;
+      cursor: pointer;
+      color: var(--text-primary);
+      white-space: nowrap;
+      transition: background 0.15s, transform 0.1s;
+    }
+    .add-row button:hover { background: var(--bg-tertiary); }
+    .add-row button:active { transform: scale(0.97); }
+
+    /* ── Task Cards ── */
+    .tasks-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 1.5rem; }
+    .empty-state {
+      text-align: center;
+      padding: 1.5rem;
+      color: var(--text-secondary);
+      font-size: 14px;
+      background: var(--bg-secondary);
+      border-radius: var(--radius-lg);
+      border: var(--border);
+    }
+    .task-card {
+      background: var(--bg-primary);
+      border: var(--border);
+      border-radius: var(--radius-lg);
+      padding: 0.75rem 1rem;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      transition: opacity 0.3s, border 0.2s;
+    }
+    .task-card:hover { border: var(--border-hover); }
+    .task-card.done { opacity: 0.5; }
+
+    .task-check {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 2px solid rgba(0,0,0,0.2);
+      cursor: pointer;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s;
+      background: transparent;
+      user-select: none;
+    }
+    .task-check:hover { border-color: #639922; }
+    .task-check.checked { background: #639922; border-color: #639922; }
+    .task-check.checked::after { content: '✓'; color: #fff; font-size: 12px; font-weight: 800; }
+
+    .task-info { flex: 1; min-width: 0; }
+    .task-name { font-size: 14px; font-weight: 700; color: var(--text-primary); }
+    .task-card.done .task-name { text-decoration: line-through; color: var(--text-secondary); }
+    .task-meta { display: flex; gap: 6px; margin-top: 3px; align-items: center; }
+
+    .diff-badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 10px;
+      font-family: 'Space Mono', monospace;
+    }
+    .diff-easy { background: #EAF3DE; color: #3B6D11; }
+    .diff-medium { background: #FAEEDA; color: #854F0B; }
+    .diff-hard { background: #FCEBEB; color: #A32D2D; }
+    .xp-tag { font-size: 11px; color: var(--xp-dark); font-weight: 700; font-family: 'Space Mono', monospace; }
+
+    .task-del {
+      background: none;
+      border: none;
+      cursor: pointer;
+      color: var(--text-secondary);
+      font-size: 16px;
+      padding: 0 4px;
+      opacity: 0.4;
+      line-height: 1;
+      transition: opacity 0.15s, color 0.15s;
+    }
+    .task-del:hover { opacity: 1; color: #E24B4A; }
+
+    /* ── Badges ── */
+    .badges-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 1.5rem; }
+    .badge {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--badge-bg);
+      border-radius: 20px;
+      padding: 5px 12px 5px 8px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--badge-txt);
+      transition: opacity 0.3s;
+    }
+    .badge-icon { font-size: 16px; }
+    .badge.locked { background: var(--bg-secondary); color: var(--text-secondary); opacity: 0.5; }
+
+    /* ── Toast ── */
+    .toast {
+      position: fixed;
+      bottom: 28px;
+      right: 28px;
+      background: var(--text-primary);
+      color: var(--bg-primary);
+      font-family: 'Space Mono', monospace;
+      font-size: 13px;
+      padding: 10px 18px;
+      border-radius: var(--radius-md);
+      opacity: 0;
+      transform: translateY(10px);
+      transition: all 0.3s;
+      pointer-events: none;
+      z-index: 999;
+      max-width: 280px;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="toast" id="toast"></div>
+
+    <!-- Header -->
+    <div class="header">
+      <div>
+        <div class="player-name">Adventurer</div>
+        <div class="pills">
+          <span class="pill pill-level" id="lvl-pill">LVL 1 — Novice</span>
+          <span class="pill pill-streak" id="streak-pill">🔥 0 streak</span>
+        </div>
+      </div>
+      <div class="total-xp-box">
+        <div class="total-xp-label">Total XP</div>
+        <div class="total-xp-num" id="total-xp">0</div>
+      </div>
+    </div>
+
+    <!-- XP Bar -->
+    <div class="xp-bar-wrap">
+      <div class="xp-row">
+        <span class="xp-label" id="xp-label">Progress to Apprentice</span>
+        <span class="xp-val" id="xp-frac">0 / 100 XP</span>
+      </div>
+      <div class="xp-track">
+        <div class="xp-fill" id="xp-fill" style="width: 0%"></div>
+      </div>
+    </div>
+
+    <!-- Stats -->
+    <div class="stats-row">
+      <div class="stat-card"><div class="stat-num" id="s-done">0</div><div class="stat-lbl">Done</div></div>
+      <div class="stat-card"><div class="stat-num" id="s-pend">3</div><div class="stat-lbl">Pending</div></div>
+      <div class="stat-card"><div class="stat-num" id="s-badges">0</div><div class="stat-lbl">Badges</div></div>
+    </div>
+
+    <!-- Add Task -->
+    <div class="section-title">add a quest</div>
+    <div class="add-row">
+      <input type="text" id="task-input" placeholder="What's your next quest?" maxlength="60" />
+      <select id="diff-sel">
+        <option value="easy">Easy +10</option>
+        <option value="medium" selected>Medium +25</option>
+        <option value="hard">Hard +50</option>
+      </select>
+      <button onclick="addTask()">+ Add</button>
+    </div>
+
+    <!-- Tasks -->
+    <div class="section-title">quests</div>
+    <div class="tasks-list" id="tasks-list"></div>
+
+    <!-- Badges -->
+    <div class="section-title">badges</div>
+    <div class="badges-row" id="badges-row"></div>
+  </div>
+
+  <script>
+    const LEVELS = [
+      { name: 'Novice',       min: 0    },
+      { name: 'Apprentice',   min: 100  },
+      { name: 'Journeyman',   min: 250  },
+      { name: 'Veteran',      min: 500  },
+      { name: 'Expert',       min: 800  },
+      { name: 'Master',       min: 1200 },
+      { name: 'Grandmaster',  min: 2000 },
+    ];
+
+    const XP_MAP = { easy: 10, medium: 25, hard: 50 };
+
+    const BADGE_DEFS = [
+      { id: 'first',   icon: '⚔️',  label: 'First Quest',    desc: 'Complete your first task',  check: s => s.done >= 1       },
+      { id: 'streak3', icon: '🔥',  label: 'On Fire',        desc: '3 tasks in a row',          check: s => s.streak >= 3     },
+      { id: 'xp100',   icon: '💎',  label: 'Century',        desc: 'Reach 100 XP',              check: s => s.totalXp >= 100  },
+      { id: 'done5',   icon: '🏆',  label: 'Quester',        desc: 'Complete 5 tasks',          check: s => s.done >= 5       },
+      { id: 'hard1',   icon: '🐉',  label: 'Dragon Slayer',  desc: 'Complete a hard task',      check: s => s.hardDone >= 1   },
+      { id: 'xp500',   icon: '👑',  label: 'Royal',          desc: 'Reach 500 XP',              check: s => s.totalXp >= 500  },
+    ];
+
+    let state = {
+      tasks: [],
+      totalXp: 0,
+      done: 0,
+      streak: 0,
+      hardDone: 0,
+      unlockedBadges: new Set(),
+    };
+    let nextId = 1;
+
+    // ── Helpers ──────────────────────────────────────────
+
+    function getLevel(xp) {
+      let l = 0;
+      for (let i = 0; i < LEVELS.length; i++) { if (xp >= LEVELS[i].min) l = i; }
+      return l;
+    }
+
+    function getLevelXpRange(lvlIdx) {
+      const curr = LEVELS[lvlIdx].min;
+      const next = LEVELS[lvlIdx + 1]?.min ?? LEVELS[lvlIdx].min + 500;
+      return { curr, next };
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.remove('show'), 2400);
+    }
+
+    // ── Actions ──────────────────────────────────────────
+
+    function addTask() {
+      const inp = document.getElementById('task-input');
+      const name = inp.value.trim();
+      if (!name) return;
+      const diff = document.getElementById('diff-sel').value;
+      state.tasks.push({ id: nextId++, name, diff, done: false });
+      inp.value = '';
+      render();
+    }
+
+    function completeTask(id) {
+      const task = state.tasks.find(t => t.id === id);
+      if (!task || task.done) return;
+      task.done = true;
+      const xp = XP_MAP[task.diff];
+      state.totalXp += xp;
+      state.done++;
+      state.streak++;
+      if (task.diff === 'hard') state.hardDone++;
+      showToast(`+${xp} XP! Quest complete!`);
+      checkBadges();
+      render();
+    }
+
+    function deleteTask(id) {
+      const idx = state.tasks.findIndex(t => t.id === id);
+      if (idx === -1) return;
+      if (!state.tasks[idx].done) state.streak = 0;
+      state.tasks.splice(idx, 1);
+      render();
+    }
+
+    function checkBadges() {
+      let newBadge = null;
+      BADGE_DEFS.forEach(b => {
+        if (!state.unlockedBadges.has(b.id) && b.check(state)) {
+          state.unlockedBadges.add(b.id);
+          newBadge = b.label;
+        }
+      });
+      if (newBadge) setTimeout(() => showToast(`🏅 Badge unlocked: ${newBadge}!`), 600);
+    }
+
+    // ── Render ───────────────────────────────────────────
+
+    function render() {
+      const lvlIdx = getLevel(state.totalXp);
+      const lvl = LEVELS[lvlIdx];
+      const { curr, next } = getLevelXpRange(lvlIdx);
+      const isMax = lvlIdx === LEVELS.length - 1;
+      const pct = isMax ? 100 : Math.round(((state.totalXp - curr) / (next - curr)) * 100);
+
+      document.getElementById('total-xp').textContent = state.totalXp;
+      document.getElementById('lvl-pill').textContent = `LVL ${lvlIdx + 1} — ${lvl.name}`;
+      document.getElementById('streak-pill').textContent = `🔥 ${state.streak} streak`;
+      document.getElementById('xp-fill').style.width = pct + '%';
+      document.getElementById('xp-label').textContent = isMax ? 'MAX LEVEL' : `Progress to ${LEVELS[lvlIdx + 1].name}`;
+      document.getElementById('xp-frac').textContent = isMax ? 'MAX' : `${state.totalXp - curr} / ${next - curr} XP`;
+      document.getElementById('s-done').textContent = state.done;
+      document.getElementById('s-pend').textContent = state.tasks.filter(t => !t.done).length;
+      document.getElementById('s-badges').textContent = state.unlockedBadges.size;
+
+      // Tasks
+      const list = document.getElementById('tasks-list');
+      if (state.tasks.length === 0) {
+        list.innerHTML = `<div class="empty-state">No quests yet — add one above!</div>`;
+      } else {
+        list.innerHTML = state.tasks.map(t => `
+          <div class="task-card${t.done ? ' done' : ''}">
+            <div class="task-check${t.done ? ' checked' : ''}"
+                 onclick="${t.done ? '' : `completeTask(${t.id})`}"
+                 title="${t.done ? 'Done' : 'Mark complete'}"></div>
+            <div class="task-info">
+              <div class="task-name">${escapeHtml(t.name)}</div>
+              <div class="task-meta">
+                <span class="diff-badge diff-${t.diff}">${t.diff}</span>
+                <span class="xp-tag">+${XP_MAP[t.diff]} XP</span>
+              </div>
+            </div>
+            <button class="task-del" onclick="deleteTask(${t.id})" title="Remove">✕</button>
+          </div>`).join('');
+      }
+
+      // Badges
+      const br = document.getElementById('badges-row');
+      br.innerHTML = BADGE_DEFS.map(b => {
+        const unlocked = state.unlockedBadges.has(b.id);
+        return `<div class="badge${unlocked ? '' : ' locked'}" title="${b.desc}">
+          <span class="badge-icon">${b.icon}</span>${b.label}
+        </div>`;
+      }).join('');
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+
+    // ── Keyboard shortcut ────────────────────────────────
+    document.getElementById('task-input').addEventListener('keydown', e => {
+      if (e.key === 'Enter') addTask();
+    });
+
+    // ── Seed tasks ───────────────────────────────────────
+    state.tasks = [
+      { id: nextId++, name: 'Set up project folder',  diff: 'easy',   done: false },
+      { id: nextId++, name: 'Build the login page',   diff: 'medium', done: false },
+      { id: nextId++, name: 'Deploy to production',   diff: 'hard',   done: false },
+    ];
+    render();
+  </script>
+</body>
+</html>
